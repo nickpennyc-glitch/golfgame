@@ -3,556 +3,1092 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#09110d">
-<title>FAIRWAY AI — Golf Performance Lab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAIRWAY AI — Golf Simulator</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
 
-:root {
---bg:#080d0a;--panel:#101914;--line:#26372c;
---green:#b6ff72;--text:#f1f6f0;--muted:#91a096;
-}
-
+:root{--green:#b9ff78;--bg:#080e0a;--panel:#111b14;--line:#304033;--muted:#9aa99c}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 75% -20%,#1a3523,transparent 42%),var(--bg);color:var(--text);font-family:Manrope,Arial,sans-serif}
-header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;background:#080d0aeb;backdrop-filter:blur(14px);z-index:5}
-.brand{font-weight:800;font-size:20px;letter-spacing:-1px}
-.brand b{color:var(--green)}
-.brand small{display:block;font:9px 'DM Mono';color:var(--muted);letter-spacing:2px;margin-top:2px}
-.status{display:flex;align-items:center;gap:9px;color:var(--muted);font:10px 'DM Mono'}
-.dot{width:8px;height:8px;border-radius:50%;background:#657168}
-.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
-main{max-width:1440px;margin:auto;padding:36px 4% 60px}
-.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}
-.eyebrow{font:10px 'DM Mono';letter-spacing:3px;color:var(--green);margin-bottom:12px}
-h1{font-size:clamp(34px,5vw,58px);line-height:.99;letter-spacing:-3px;margin:0}
-.sub{font-size:13px;color:var(--muted);margin-top:13px}
-select{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:13px 15px;border-radius:9px;min-width:170px}
-.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,.9fr);gap:18px}
-.panel{background:linear-gradient(145deg,#121c16,#0e1511);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
-.panelhead{height:55px;padding:0 19px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.panelhead h2{font-size:11px;letter-spacing:1px;margin:0}
-.pill{font:9px 'DM Mono';letter-spacing:1px;color:var(--green);background:#b6ff7214;padding:7px 9px;border-radius:5px}
-.camera{aspect-ratio:16/10;position:relative;background:#050806;overflow:hidden}
-.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-canvas{pointer-events:none}
-.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px}
-.camicon{width:60px;height:60px;border:1px solid #526b59;border-radius:50%;display:grid;place-items:center;color:var(--green);font-size:25px}
-.placeholder strong{font-size:15px}
-.placeholder p{max-width:330px;color:var(--muted);font-size:11px;line-height:1.7;margin:0}
-.controls{padding:15px 18px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:#1a281f;color:var(--text);border-radius:8px;padding:12px 15px;font-weight:800;font-size:10px;cursor:pointer}
-.btn:hover{border-color:#5a795f}
-.btn.primary{background:var(--green);color:#0a120b;border-color:var(--green)}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.micro{font:10px 'DM Mono';color:var(--muted);margin-left:auto}
-.side{display:flex;flex-direction:column;gap:18px}
-.distance{padding:20px 22px;background:radial-gradient(circle at 90% 5%,#31552c55,transparent 50%),linear-gradient(145deg,#17271b,#101813)}
-.kicker{font:10px 'DM Mono';letter-spacing:2px;color:var(--muted)}
-.big{font-size:clamp(54px,6vw,78px);font-weight:800;letter-spacing:-5px;line-height:1;margin:13px 0 7px}
-.big em{font-style:normal;font-size:18px;color:var(--green);letter-spacing:0}
-.note{font-size:10px;color:var(--muted);line-height:1.6}
-.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:20px}
-.metric{padding:13px;background:#ffffff08;border:1px solid #ffffff0b;border-radius:9px}
-.metric label{font:9px 'DM Mono';color:var(--muted)}
-.metric strong{display:block;font-size:25px;margin-top:7px}
-.metric small{font-size:10px;color:var(--green)}
-.settings,.insights{padding:18px 20px}
-.settings h2,.insights h2,.coach h2{font-size:12px;margin:0 0 17px}
-.setting{margin:15px 0}
-.setting label{display:flex;justify-content:space-between;color:#cbd5cd;font-size:10px;margin-bottom:9px}
-.setting label span{color:var(--green);font-family:'DM Mono'}
-.setting input{width:100%;accent-color:var(--green)}
-.insight{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:10px}
-.insight:last-child{border:0}
-.insight span{color:var(--muted)}
-.insight b{font:500 10px 'DM Mono';color:var(--green);text-align:right}
-.lower{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-top:18px}
-.historylist{padding:5px 18px 12px}
-.empty{padding:15px 0;color:var(--muted);font-size:11px}
-.historyrow{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);font-size:10px}
-.historyrow span{color:var(--muted)}
-.historyrow b{font:11px 'DM Mono';color:var(--green)}
-.coach{padding:20px}
-.coach h2{margin-bottom:12px}
-.coach p{font-size:10px;line-height:1.9;color:var(--muted);margin:0}
-.coach strong{color:#dce9de}
-.disclaimer{margin-top:18px;border:1px solid #65552c;background:#2c2512;border-radius:10px;padding:13px 15px;color:#e7d7a7;font-size:10px;line-height:1.7}
-.disclaimer b{color:#ffe39c}
-footer{text-align:center;padding:25px;color:#657369;font:9px 'DM Mono';letter-spacing:1px;line-height:2}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}select{width:100%}.micro{margin-left:0}}
+body{margin:0;background:var(--bg);color:#f3f6f1;font-family:Manrope,Arial;overflow:hidden}
+button{font:inherit;cursor:pointer}
+#game{position:fixed;inset:0}
+canvas{display:block}
+.topbar{position:absolute;z-index:3;top:0;left:0;right:0;height:68px;padding:0 25px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#07100bee,transparent)}
+.logo{font-size:20px;font-weight:800;letter-spacing:-1px}
+.logo span{color:var(--green)}
+.logo small{display:block;font:9px 'DM Mono';color:#a5b3a6;letter-spacing:2px}
+.topright{font:10px 'DM Mono';color:#d3dfd4;letter-spacing:1px}
+
+.hud{position:absolute;z-index:3;top:83px;left:20px;width:210px;padding:15px;background:#0a140feF;border:1px solid var(--line);border-radius:13px;backdrop-filter:blur(12px)}
+.kicker{font:9px 'DM Mono';letter-spacing:2px;color:var(--muted)}
+.holeline{display:flex;align-items:center;justify-content:space-between;margin:9px 0 14px}
+.holeline strong{font-size:25px}
+.par{font:11px 'DM Mono';color:var(--green)}
+.scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scorebox{padding:10px;background:#ffffff09;border:1px solid #ffffff10;border-radius:8px}
+.scorebox label{display:block;font:9px 'DM Mono';color:var(--muted)}
+.scorebox b{display:block;font-size:22px;margin-top:5px}
+.playerrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff16;font-size:10px}
+.playerrow.active{color:var(--green)}
+.playerrow span:last-child{font-family:'DM Mono'}
+
+.cameraPanel{position:absolute;z-index:4;right:20px;top:83px;width:270px;background:#0a140fee;border:1px solid var(--line);border-radius:13px;overflow:hidden;backdrop-filter:blur(12px)}
+.cameraHead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font:9px 'DM Mono';letter-spacing:1px}
+.camDot{width:7px;height:7px;border-radius:50%;background:#657168;display:inline-block;margin-right:6px}
+.camDot.live{background:#ff514b;box-shadow:0 0 10px #ff514b}
+.camview{height:155px;background:#030805;position:relative;overflow:hidden}
+#webcam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#poseCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.camPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:15px;color:var(--muted);font-size:10px;line-height:1.7}
+.camButtons{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.camButtons button{padding:12px 6px;border-radius:8px;border:1px solid var(--line);background:#1b2a20;color:white;font-size:10px;font-weight:800}
+.camButtons .start{background:var(--green);color:#0b130b;border-color:var(--green)}
+.camButtons .end{background:#a93630;border-color:#a93630;color:white}
+.camButtons button:disabled{opacity:.35;cursor:not-allowed}
+.camStatus{padding:0 12px 12px;font:9px 'DM Mono';color:var(--muted);line-height:1.6}
+.analysis{padding:12px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat label{font:8px 'DM Mono';color:var(--muted);display:block}
+.stat b{font-size:17px;display:block;margin-top:4px;color:var(--green)}
+.analysisTitle{grid-column:1/-1;font:9px 'DM Mono';letter-spacing:1px;color:#b5c4b7}
+
+.bottom{position:absolute;z-index:3;bottom:18px;left:50%;transform:translateX(-50%);width:min(550px,calc(100% - 30px));padding:14px 18px;background:#0a140fee;border:1px solid var(--line);border-radius:13px;backdrop-filter:blur(12px)}
+.bottomTop{display:flex;justify-content:space-between;align-items:center}
+.bottomTop b{font-size:12px}
+.bottomTop span{font:9px 'DM Mono';color:var(--green)}
+.hint{text-align:center;font-size:10px;color:var(--muted);margin-top:9px}
+.tools{position:absolute;z-index:3;right:20px;bottom:20px;display:flex;gap:7px}
+.tool{padding:10px 12px;background:#0b1711ed;border:1px solid var(--line);color:white;border-radius:8px;font-size:9px}
+.tool:hover{border-color:var(--green)}
+
+.menu{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 20%,#2c5232,#0b1710 55%,#050906);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.menuinner{width:min(760px,100%);text-align:center}
+.menulogo{font-size:clamp(38px,7vw,72px);font-weight:800;letter-spacing:-4px}
+.menulogo span{color:var(--green)}
+.tagline{font:10px 'DM Mono';letter-spacing:3px;color:#a7b8a9;margin:8px 0 32px}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.mode{text-align:left;padding:20px;background:#14231a;border:1px solid #39503d;border-radius:13px;color:white;transition:.2s}
+.mode:hover{transform:translateY(-3px);border-color:var(--green)}
+.mode .num{font:10px 'DM Mono';color:var(--green)}
+.mode h2{font-size:18px;margin:10px 0 5px}
+.mode p{font-size:11px;line-height:1.7;color:#a5b5a7;margin:0}
+.menufooter{font:9px 'DM Mono';letter-spacing:1px;color:#718274;margin-top:22px}
+#message{position:absolute;z-index:8;left:50%;top:43%;transform:translate(-50%,-50%);width:min(330px,90%);padding:23px;text-align:center;background:#0a150ff5;border:1px solid #627d62;border-radius:15px;display:none;box-shadow:0 20px 70px #000a}
+#message h2{margin:0 0 9px;font-size:23px}
+#message p{font-size:11px;color:#aebcaf;line-height:1.7}
+#message button{background:var(--green);border:0;padding:12px 20px;border-radius:8px;font-weight:800;font-size:10px}
+#clipPreview{width:100%;margin-top:12px;border-radius:8px;display:none;background:#000}
+#loading{position:fixed;inset:0;z-index:20;background:#07100b;display:none;align-items:center;justify-content:center;text-align:center;font:11px 'DM Mono';color:var(--green)}
+.loader{width:32px;height:32px;border:3px solid #26392a;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 15px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:750px){
+ .hud{top:75px;left:9px;width:155px;padding:10px}
+ .scorebox{padding:7px}.scorebox b{font-size:18px}
+ .cameraPanel{top:auto;bottom:105px;right:9px;width:190px}
+ .camview{height:105px}.analysis{gap:5px;padding:8px}
+ .camButtons{padding:8px;gap:5px}
+ .camButtons button{font-size:9px;padding:10px 3px}
+ .camStatus{font-size:8px;padding:0 8px 8px}
+ .tools{top:73px;right:8px;bottom:auto;flex-direction:column}
+ .tool{padding:8px}
+ .bottom{bottom:9px;padding:11px}
+ .modes{grid-template-columns:1fr}
+ .mode{padding:14px}
+ .tagline{margin-bottom:18px}
+}
 </style>
 </head>
+
 <body>
+<div id="game"></div>
 
-<header>
-<div class="brand">FAIRWAY<b>AI</b><small>GOLF PERFORMANCE LAB</small></div>
-<div class="status"><i class="dot" id="dot"></i><span id="status">CAMERA OFFLINE</span></div>
-</header>
-
-<main>
-<section class="hero">
-<div>
-<div class="eyebrow">YOUR PERSONAL SWING STUDIO</div>
-<h1>Play smarter.<br>Know your swing.</h1>
-<p class="sub">Live pose tracking, swing metrics and session analysis.</p>
+<div class="topbar">
+ <div class="logo">FAIRWAY<span>AI</span><small>GOLF PERFORMANCE LAB</small></div>
+ <div class="topright" id="modeLabel">3D GOLF SIMULATOR</div>
 </div>
 
-<select class="club" id="club" aria-label="Select golf club">
-<option value="driver">Driver</option>
-<option value="3wood">3 Wood</option>
-<option value="5wood">5 Wood</option>
-<option value="4iron">4 Iron</option>
-<option value="5iron">5 Iron</option>
-<option value="6iron">6 Iron</option>
-<option value="7iron" selected>7 Iron</option>
-<option value="8iron">8 Iron</option>
-<option value="9iron">9 Iron</option>
-<option value="pw">Pitching Wedge</option>
-</select>
-</section>
-
-<div class="layout">
-<section class="panel">
-<div class="panelhead">
-<h2>LIVE CAMERA · BODY LANDMARKS</h2>
-<span class="pill" id="tracking">NOT TRACKING</span>
+<div class="hud" id="hud" style="display:none">
+ <div class="kicker">CURRENT HOLE</div>
+ <div class="holeline"><strong id="holeNumber">01</strong><span class="par" id="parLabel">PAR 3</span></div>
+ <div class="scoregrid">
+  <div class="scorebox"><label>STROKES</label><b id="strokes">0</b></div>
+  <div class="scorebox"><label>TO THE PIN</label><b id="toPin">—</b></div>
+ </div>
+ <div id="players" style="margin-top:10px"></div>
 </div>
 
-<div class="camera">
-<video id="video" autoplay muted playsinline></video>
-<canvas id="overlay"></canvas>
-<div class="placeholder" id="placeholder">
-<div class="camicon">◎</div>
-<strong>Set up your camera</strong>
-<p>Use a stable camera position with your head, shoulders, elbows and wrists visible. A side-on or front-on view works best for different measurements.</p>
-</div>
-</div>
-
-<div class="controls">
-<button class="btn primary" id="start">START CAMERA</button>
-<button class="btn" id="stop" disabled>STOP</button>
-<button class="btn" id="reset">RESET SESSION</button>
-<span class="micro" id="fps">AI READY</span>
-</div>
-</section>
-
-<aside class="side">
-<section class="panel distance">
-<div class="kicker">ESTIMATED CARRY · NOT RADAR MEASURED</div>
-<div class="big"><span id="distance">---</span> <em>m</em></div>
-<div class="note" id="distanceNote">Complete a detected swing to see a rough club-based estimate.</div>
-
-<div class="metrics">
-<div class="metric"><label>WRIST MOVEMENT INDEX</label><strong id="armSpeed">0.0</strong></div>
-<div class="metric"><label>EST. CLUB SPEED</label><strong id="clubSpeed">— <small>mph</small></strong></div>
-<div class="metric"><label>SWINGS THIS SESSION</label><strong id="swings">0</strong></div>
-<div class="metric"><label>BEST EST. CARRY</label><strong id="best">— <small>m</small></strong></div>
-<div class="metric"><label>SWING TEMPO</label><strong id="tempo">— <small>sec</small></strong></div>
-<div class="metric"><label>SHOULDER ANGLE</label><strong id="turn">— <small>° proxy</small></strong></div>
-</div>
-</section>
-
-<section class="panel settings">
-<h2>TRACKING & ESTIMATION</h2>
-<div class="setting">
-<label>Movement sensitivity <span id="sensval">1.0×</span></label>
-<input id="sensitivity" type="range" min=".5" max="2" step=".1" value="1">
-</div>
-<div class="setting">
-<label>Motion smoothing <span id="smoothval">3 frames</span></label>
-<input id="smoothing" type="range" min="1" max="7" value="3">
-</div>
-<div class="setting">
-<label>Estimate adjustment <span id="factorval">1.00×</span></label>
-<input id="factor" type="range" min=".6" max="1.4" step=".05" value="1">
-</div>
-</section>
-
-<section class="panel insights">
-<h2>LIVE SWING INSIGHTS</h2>
-<div class="insight"><span>Pose detection</span><b id="poseState">Waiting for camera</b></div>
-<div class="insight"><span>Arms visibility</span><b id="armsState">—</b></div>
-<div class="insight"><span>Movement phase</span><b id="phase">Waiting</b></div>
-<div class="insight"><span>Last swing</span><b id="lastSwing">—</b></div>
-</section>
-</aside>
+<div class="cameraPanel" id="cameraPanel" style="display:none">
+ <div class="cameraHead">
+  <span><i class="camDot" id="camDot"></i>SWING CAMERA</span>
+  <span id="recordLabel">STANDBY</span>
+ </div>
+ <div class="camview">
+  <video id="webcam" autoplay muted playsinline></video>
+  <canvas id="poseCanvas"></canvas>
+  <div class="camPlaceholder" id="camPlaceholder">Connect your camera to record your golf swing.</div>
+ </div>
+ <div class="camButtons">
+  <button class="start" id="cameraStart">CONNECT CAMERA</button>
+  <button id="cameraStop">DISCONNECT</button>
+  <button class="start" id="startSwing" disabled>START SWING</button>
+  <button class="end" id="endSwing" disabled>END SWING</button>
+ </div>
+ <div class="camStatus" id="camStatus">Camera disconnected. Use HTTPS and allow camera access.</div>
+ <div class="analysis">
+  <div class="analysisTitle">LAST SWING ANALYSIS</div>
+  <div class="stat"><label>PEAK ARM SPEED</label><b id="peakSpeed">—</b></div>
+  <div class="stat"><label>SWING TEMPO</label><b id="tempo">—</b></div>
+  <div class="stat"><label>POWER RESULT</label><b id="powerResult">—</b></div>
+  <div class="stat"><label>SHOT DISTANCE</label><b id="shotDistance">—</b></div>
+ </div>
 </div>
 
-<div class="lower">
-<section class="panel">
-<div class="panelhead"><h2>SESSION HISTORY</h2><span class="pill">LATEST 8</span></div>
-<div class="historylist" id="history"><div class="empty">Your detected swings will appear here.</div></div>
-</section>
-
-<section class="panel coach">
-<h2>SETUP FOR BETTER DATA</h2>
-<p>
-<strong>1. Stabilise the camera.</strong> Prop your phone or webcam securely; avoid handheld recording.<br>
-<strong>2. Frame your whole upper body.</strong> Keep both shoulders, elbows and wrists visible throughout the swing.<br>
-<strong>3. Use consistent positioning.</strong> Keep the camera in the same place between sessions so your movement metrics are more comparable.<br>
-<strong>4. Treat estimates as practice feedback.</strong> This demo tracks body landmarks, not the clubhead or ball flight.
-</p>
-</section>
+<div class="bottom" id="bottom" style="display:none">
+ <div class="bottomTop"><b id="turnLabel">PLAYER 1 — READY</b><span id="shotLabel">CAMERA CONTROLLED</span></div>
+ <div class="hint" id="hint">Connect your camera, then press START SWING.</div>
 </div>
 
-<div class="disclaimer">
-<b>Accuracy note:</b> A normal webcam cannot directly measure ball speed, launch angle, spin or true carry distance from arm motion. The speed and distance figures here are clearly labelled estimates. Genuine ball-flight measurement needs calibrated ball tracking or launch-monitor/radar hardware.
+<div class="tools" id="tools" style="display:none">
+ <button class="tool" id="newCourse">NEW COURSE</button>
+ <button class="tool" id="viewBtn">CHANGE VIEW</button>
+ <button class="tool" id="menuBtn">MAIN MENU</button>
 </div>
-</main>
 
-<footer>
-FAIRWAY AI · CAMERA-BASED SWING PRACTICE · PROCESSING RUNS LOCALLY IN YOUR BROWSER
-</footer>
+<div id="message">
+ <h2 id="messageTitle">HOLED OUT!</h2>
+ <p id="messageText"></p>
+ <button id="continueBtn">CONTINUE</button>
+ <video id="clipPreview" controls playsinline></video>
+</div>
+
+<div class="menu" id="menu">
+ <div class="menuinner">
+  <div class="menulogo">FAIRWAY<span>AI</span></div>
+  <div class="tagline">YOUR COURSE. YOUR SWING. YOUR GAME.</div>
+  <div class="modes">
+   <button class="mode" data-mode="single"><div class="num">01 / SOLO</div><h2>Single Player</h2><p>Play five generated golf holes. Beat par and improve your score.</p></button>
+   <button class="mode" data-mode="two"><div class="num">02 / COMPETITION</div><h2>2 Player</h2><p>Both players record their own swings and take turns on each hole.</p></button>
+   <button class="mode" data-mode="putt"><div class="num">03 / PRACTICE</div><h2>Putting Mode</h2><p>Practise short putting shots on a generated green.</p></button>
+   <button class="mode" data-mode="putt2"><div class="num">04 / PUTTING MATCH</div><h2>Putting 2 Player</h2><p>Compete with a friend to see who can hole out in fewer putts.</p></button>
+  </div>
+  <div class="menufooter">PROCEDURAL COURSES · CAMERA SWING ANALYSIS · 3D BALL PHYSICS</div>
+ </div>
+</div>
+
+<div id="loading"><div><div class="loader"></div><div id="loadingText">LOADING SWING TRACKING...</div></div></div>
 
 <script type="module">
 const $=id=>document.getElementById(id);
-const video=$('video');
-const canvas=$('overlay');
-const ctx=canvas.getContext('2d');
 
-let stream=null;
-let pose=null;
-let running=false;
-let raf=0;
-let lastVideoTime=-1;
-let prev=null;
-let velocities=[];
-let swingStart=0;
-let peak=0;
-let lastTrigger=0;
-let swings=[];
-let totalSwings=0;
-let best=0;
-let latestTempo=0;
-let phaseTimer=0;
-
-const clubData={
-driver:{base:215,ref:95},
-'3wood':{base:195,ref:91},
-'5wood':{base:180,ref:87},
-'4iron':{base:170,ref:85},
-'5iron':{base:160,ref:83},
-'6iron':{base:150,ref:81},
-'7iron':{base:140,ref:78},
-'8iron':{base:130,ref:75},
-'9iron':{base:118,ref:72},
-pw:{base:105,ref:68}
-};
-
-function resize(){
-const r=video.getBoundingClientRect();
-canvas.width=Math.max(1,Math.round(r.width*devicePixelRatio));
-canvas.height=Math.max(1,Math.round(r.height*devicePixelRatio));
+if(!window.THREE){
+ alert('Three.js could not load. Check your internet connection.');
+ throw new Error('Three.js missing');
 }
-addEventListener('resize',resize);
 
-$('sensitivity').oninput=e=>$('sensval').textContent=Number(e.target.value).toFixed(1)+'×';
-$('smoothing').oninput=e=>$('smoothval').textContent=e.target.value+' frames';
-$('factor').oninput=e=>$('factorval').textContent=Number(e.target.value).toFixed(2)+'×';
+const THREE=window.THREE;
+
+let scene,camera,renderer,clock;
+let ball,ballShadow,flagPole,flag,holeMesh;
+let groundGroup=new THREE.Group(),obstacleGroup=new THREE.Group(),treeGroup=new THREE.Group();
+let poseModel=null,stream=null,recorder=null,recordedChunks=[];
+let recording=false,poseLoop=0,poseSamples=[],recordStart=0;
+let clipURL=null;
+let mode='single',hole=1,totalHoles=5,currentPlayer=0;
+let players=[],holeDone=[false,false];
+let strokes=0,roundFinished=false,ballMoving=false;
+let ballPos=new THREE.Vector3(),velocity=new THREE.Vector3();
+let tee=new THREE.Vector3(),pin=new THREE.Vector3();
+let viewMode=0,shotNumber=0,lastAnalysis=null;
+let ballTexture;
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+function init3D(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0xa9c7d0);
+ scene.fog=new THREE.Fog(0xa9c7d0,55,115);
+
+ camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,200);
+ camera.position.set(0,23,36);
+
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.15;
+ $('game').appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xe7f4ff,0x465c36,1.5));
+
+ const sun=new THREE.DirectionalLight(0xfff1d8,2.1);
+ sun.position.set(-25,42,20);
+ sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);
+ sun.shadow.camera.left=-45;sun.shadow.camera.right=45;
+ sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;
+ sun.shadow.bias=-.00025;
+ scene.add(sun);
+
+ clock=new THREE.Clock();
+ makeBallTexture();
+ makeBall();
+
+ addEventListener('resize',resize);
+ $('cameraStart').onclick=connectCamera;
+ $('cameraStop').onclick=disconnectCamera;
+ $('startSwing').onclick=startRecording;
+ $('endSwing').onclick=stopRecording;
+ $('newCourse').onclick=()=>{hole=1;players.forEach(p=>p.score=0);startHole()};
+ $('viewBtn').onclick=()=>viewMode=(viewMode+1)%3;
+ $('menuBtn').onclick=showMenu;
+ $('continueBtn').onclick=continueGame;
+
+ document.querySelectorAll('.mode').forEach(b=>{
+  b.onclick=()=>startGame(b.dataset.mode);
+ });
+
+ animate();
+}
+
+function makeBallTexture(){
+ const c=document.createElement('canvas');
+ c.width=512;c.height=256;
+ const x=c.getContext('2d');
+ const grad=x.createRadialGradient(240,90,20,250,130,270);
+ grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#d8d9d3');
+ x.fillStyle=grad;x.fillRect(0,0,512,256);
+ for(let y=4;y<256;y+=13){
+  for(let xx=4;xx<512;xx+=13){
+   x.beginPath();x.arc(xx+(y%26?0:6),y,2.2,0,Math.PI*2);
+   x.fillStyle='#c5c9c1';x.fill();
+   x.beginPath();x.arc(xx-1,y-1,1.05,0,Math.PI*2);
+   x.fillStyle='#fff';x.fill();
+  }
+ }
+ ballTexture=new THREE.CanvasTexture(c);
+ ballTexture.encoding=THREE.sRGBEncoding;
+}
+
+function makeBall(){
+ ball=new THREE.Mesh(
+  new THREE.SphereGeometry(.23,40,32),
+  new THREE.MeshStandardMaterial({map:ballTexture,roughness:.3})
+ );
+ ball.castShadow=true;scene.add(ball);
+
+ ballShadow=new THREE.Mesh(
+  new THREE.CircleGeometry(.32,32),
+  new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.25,depthWrite:false})
+ );
+ ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.02;scene.add(ballShadow);
+}
+
+function clearGroup(g){
+ while(g.children.length){
+  const o=g.children.pop();
+  if(o.geometry)o.geometry.dispose();
+  if(o.material){
+   if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());
+   else o.material.dispose();
+  }
+ }
+}
+
+function makeGrassTexture(){
+ const c=document.createElement('canvas');
+ c.width=512;c.height=512;
+ const x=c.getContext('2d');
+ x.fillStyle='#557c3d';x.fillRect(0,0,512,512);
+ for(let i=0;i<14000;i++){
+  const px=Math.random()*512,py=Math.random()*512;
+  x.strokeStyle=Math.random()>.5?'#789a4f':'#3f6735';
+  x.globalAlpha=.3;
+  x.beginPath();x.moveTo(px,py);x.lineTo(px+rand(-1,1),py-rand(1,4));x.stroke();
+ }
+ x.globalAlpha=1;
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.repeat.set(8,8);
+ return t;
+}
+
+const grassTexture=makeGrassTexture();
+
+function addTree(x,z,s){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.16*s,.25*s,2.4*s,9),
+  new THREE.MeshStandardMaterial({color:0x62452b,roughness:1})
+ );
+ trunk.position.y=1.2*s;trunk.castShadow=true;g.add(trunk);
+
+ for(let i=0;i<4;i++){
+  const crown=new THREE.Mesh(
+   new THREE.IcosahedronGeometry((1.05-i*.13)*s,2),
+   new THREE.MeshStandardMaterial({
+    color:[0x294f2c,0x345f32,0x3c7038,0x477b3c][i],
+    roughness:1
+   })
+  );
+  crown.position.set(rand(-.2,.2)*s,(2.2+i*.45)*s,rand(-.2,.2)*s);
+  crown.castShadow=true;g.add(crown);
+ }
+ g.position.set(x,0,z);treeGroup.add(g);
+}
+
+function addBunker(x,z,rx,rz){
+ const shape=new THREE.Shape();
+ shape.absellipse(0,0,rx,rz,0,Math.PI*2,false,0);
+ const sand=new THREE.Mesh(
+  new THREE.ShapeGeometry(shape,48),
+  new THREE.MeshStandardMaterial({color:0xc9b88b,roughness:1,side:THREE.DoubleSide})
+ );
+ sand.rotation.x=-Math.PI/2;sand.position.set(x,.008,z);
+ sand.receiveShadow=true;obstacleGroup.add(sand);
+
+ const rim=new THREE.Mesh(
+  new THREE.TorusGeometry(1,.12,10,48),
+  new THREE.MeshStandardMaterial({color:0x68874b,roughness:1})
+ );
+ rim.scale.set(rx,rz,1);rim.rotation.x=Math.PI/2;
+ rim.position.set(x,.035,z);obstacleGroup.add(rim);
+}
+
+function addWater(x,z,rx,rz){
+ const water=new THREE.Mesh(
+  new THREE.CircleGeometry(1,48),
+  new THREE.MeshStandardMaterial({color:0x3c94a6,roughness:.16,metalness:.1})
+ );
+ water.scale.set(rx,rz,1);water.rotation.x=-Math.PI/2;
+ water.position.set(x,-.01,z);obstacleGroup.add(water);
+}
+
+function addFlag(){
+ if(flagPole)scene.remove(flagPole);
+ if(flag)scene.remove(flag);
+ if(holeMesh)scene.remove(holeMesh);
+
+ holeMesh=new THREE.Mesh(
+  new THREE.CircleGeometry(.48,32),
+  new THREE.MeshBasicMaterial({color:0x121713})
+ );
+ holeMesh.rotation.x=-Math.PI/2;
+ holeMesh.position.set(pin.x,.018,pin.z);
+ scene.add(holeMesh);
+
+ flagPole=new THREE.Mesh(
+  new THREE.CylinderGeometry(.035,.035,3.3,10),
+  new THREE.MeshStandardMaterial({color:0xe7e8df,metalness:.25,roughness:.4})
+ );
+ flagPole.position.set(pin.x,1.65,pin.z);
+ flagPole.castShadow=true;scene.add(flagPole);
+
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute([
+  0,3.1,0,1.15,2.7,0,0,2.35,0
+ ],3));
+ geometry.setIndex([0,1,2]);geometry.computeVertexNormals();
+ flag=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+  color:0xd94b43,side:THREE.DoubleSide
+ }));
+ flag.position.set(pin.x,0,pin.z);scene.add(flag);
+}
+
+function generateCourse(){
+ clearGroup(groundGroup);
+ clearGroup(obstacleGroup);
+ clearGroup(treeGroup);
+ scene.add(groundGroup,obstacleGroup,treeGroup);
+
+ const putting=mode==='putt'||mode==='putt2';
+ pin.set(rand(-2,2),.23,putting?-5:-20);
+ tee.set(rand(-1.5,1.5),.24,putting?7:18);
+
+ const par=putting?2:(hole%3===0?4:3);
+ $('parLabel').textContent='PAR '+par;
+
+ const base=new THREE.Mesh(
+  new THREE.PlaneGeometry(110,110),
+  new THREE.MeshStandardMaterial({color:0x587d40,map:grassTexture,roughness:1})
+ );
+ base.rotation.x=-Math.PI/2;base.position.y=-.17;
+ base.receiveShadow=true;groundGroup.add(base);
+
+ const fairway=new THREE.Mesh(
+  new THREE.PlaneGeometry(17,55),
+  new THREE.MeshStandardMaterial({color:0x719b4f,roughness:1})
+ );
+ fairway.rotation.x=-Math.PI/2;fairway.position.set(0,-.1,-3);
+ fairway.receiveShadow=true;groundGroup.add(fairway);
+
+ for(let i=0;i<14;i++){
+  const stripe=new THREE.Mesh(
+   new THREE.PlaneGeometry(17,2),
+   new THREE.MeshStandardMaterial({color:i%2?0x70984c:0x7aa653,roughness:1})
+  );
+  stripe.rotation.x=-Math.PI/2;
+  stripe.position.set(0,-.085,-25+i*4);
+  groundGroup.add(stripe);
+ }
+
+ const green=new THREE.Mesh(
+  new THREE.CircleGeometry(8,64),
+  new THREE.MeshStandardMaterial({color:0x83ad61,roughness:.92})
+ );
+ green.rotation.x=-Math.PI/2;green.position.set(pin.x,-.065,pin.z);
+ green.receiveShadow=true;groundGroup.add(green);
+
+ const fringe=new THREE.Mesh(
+  new THREE.RingGeometry(8,10,64),
+  new THREE.MeshStandardMaterial({color:0x658b49,side:THREE.DoubleSide})
+ );
+ fringe.rotation.x=-Math.PI/2;fringe.position.set(pin.x,-.08,pin.z);
+ groundGroup.add(fringe);
+
+ const teeArea=new THREE.Mesh(
+  new THREE.CircleGeometry(2.4,40),
+  new THREE.MeshStandardMaterial({color:0x83ad61})
+ );
+ teeArea.rotation.x=-Math.PI/2;teeArea.position.set(tee.x,-.06,tee.z);
+ groundGroup.add(teeArea);
+
+ if(!putting){
+  for(let i=0;i<7;i++){
+   const x=rand(-11,11),z=rand(-14,12);
+   if(Math.abs(x)<3&&z>-8&&z<6)continue;
+   if(Math.random()<.72)addBunker(x,z,rand(1.7,3.2),rand(1.4,2.8));
+   else addWater(x,z,rand(2,3.7),rand(2,4));
+  }
+
+  for(let i=0;i<35;i++){
+   const side=i%2?-1:1;
+   addTree(side*rand(13,29),rand(-30,26),rand(.75,1.4));
+  }
+  for(let i=0;i<25;i++)addTree(rand(-45,45),rand(-48,-34),rand(.8,1.4));
+ }
+
+ addFlag();
+ ballPos.copy(tee);
+ ball.position.copy(ballPos);
+ ballShadow.position.set(ballPos.x,.02,ballPos.z);
+ velocity.set(0,0,0);
+ ballMoving=false;
+ strokes=0;
+ roundFinished=false;
+ shotNumber=0;
+
+ $('holeNumber').textContent=String(hole).padStart(2,'0');
+ $('strokes').textContent='0';
+ $('hint').textContent='Connect your camera, then press START SWING.';
+ $('shotLabel').textContent='CAMERA CONTROLLED';
+ $('shotDistance').textContent='—';
+ $('powerResult').textContent='—';
+ $('peakSpeed').textContent='—';
+ $('tempo').textContent='—';
+ updateDistance();
+ updatePlayers();
+ updateTurn();
+}
+
+function startGame(m){
+ mode=m;hole=1;currentPlayer=0;
+ totalHoles=(m==='putt'||m==='putt2')?1:5;
+ players=m==='two'||m==='putt2'
+  ?[{name:'PLAYER 1',score:0},{name:'PLAYER 2',score:0}]
+  :[{name:'PLAYER 1',score:0}];
+ holeDone=[false,false];
+
+ $('menu').style.display='none';
+ $('hud').style.display='block';
+ $('cameraPanel').style.display='block';
+ $('bottom').style.display='block';
+ $('tools').style.display='flex';
+
+ $('modeLabel').textContent={
+  single:'SINGLE PLAYER · COURSE TOUR',
+  two:'2 PLAYER · ALTERNATING TURNS',
+  putt:'PUTTING PRACTICE',
+  putt2:'PUTTING MATCH'
+ }[m];
+
+ generateCourse();
+}
+
+function startHole(){
+ holeDone=[false,false];
+ currentPlayer=0;
+ generateCourse();
+}
+
+function updatePlayers(){
+ $('players').innerHTML='';
+ players.forEach((p,i)=>{
+  const row=document.createElement('div');
+  row.className='playerrow'+(i===currentPlayer?' active':'');
+  const n=document.createElement('span');
+  n.textContent=(i===currentPlayer?'▶ ':'')+p.name;
+  const s=document.createElement('span');
+  s.textContent=p.score+' total';
+  row.append(n,s);
+  $('players').append(row);
+ });
+}
+
+function updateTurn(){
+ $('turnLabel').textContent=players[currentPlayer]?.name+' — READY';
+ updatePlayers();
+}
+
+function updateDistance(){
+ const d=ballPos.distanceTo(pin);
+ $('toPin').textContent=d<1?Math.round(d*100)+' cm':d.toFixed(1)+' m';
+}
+
+/* CAMERA + POSE MODEL */
 
 async function loadPose(){
-if(pose)return;
-$('status').textContent='LOADING AI MODEL';
-
-const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-
-const files=await vision.FilesetResolver.forVisionTasks(
-'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-);
-
-pose=await vision.PoseLandmarker.createFromOptions(files,{
-baseOptions:{
-modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-delegate:'GPU'
-},
-runningMode:'VIDEO',
-numPoses:1,
-minPoseDetectionConfidence:.55,
-minPosePresenceConfidence:.55,
-minTrackingConfidence:.55
-});
+ if(poseModel)return;
+ const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+ const files=await vision.FilesetResolver.forVisionTasks(
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+ );
+ poseModel=await vision.PoseLandmarker.createFromOptions(files,{
+  baseOptions:{
+   modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+   delegate:'GPU'
+  },
+  runningMode:'VIDEO',
+  numPoses:1,
+  minPoseDetectionConfidence:.55,
+  minPosePresenceConfidence:.55,
+  minTrackingConfidence:.55
+ });
 }
 
-$('start').onclick=async()=>{
-$('start').disabled=true;
-try{
-if(!navigator.mediaDevices?.getUserMedia)
-throw new Error('Camera access requires HTTPS or localhost.');
+async function connectCamera(){
+ $('cameraStart').disabled=true;
+ $('camStatus').textContent='Loading AI model...';
+ $('loading').style.display='flex';
 
-await loadPose();
+ try{
+  await loadPose();
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},
+   audio:false
+  });
 
-stream=await navigator.mediaDevices.getUserMedia({
-video:{
-facingMode:'user',
-width:{ideal:1280},
-height:{ideal:720}
-},
-audio:false
-});
-
-video.srcObject=stream;
-await new Promise(resolve=>video.onloadedmetadata=resolve);
-await video.play();
-resize();
-
-running=true;
-$('placeholder').style.display='none';
-$('dot').classList.add('on');
-$('status').textContent='CAMERA CONNECTED';
-$('tracking').textContent='AI TRACKING';
-$('stop').disabled=false;
-$('start').textContent='CAMERA ACTIVE';
-
-loop();
-}catch(e){
-console.error(e);
-alert('Could not start camera: '+e.message+
-'\n\nUse your GitHub Pages HTTPS address and allow camera access in Chrome site settings.');
-$('start').disabled=false;
-$('status').textContent='CAMERA ERROR';
-}
-};
-
-$('stop').onclick=stop;
-
-function stop(){
-running=false;
-cancelAnimationFrame(raf);
-
-if(stream){
-stream.getTracks().forEach(t=>t.stop());
-stream=null;
+  $('webcam').srcObject=stream;
+  await $('webcam').play();
+  $('camPlaceholder').style.display='none';
+  $('camDot').classList.add('live');
+  $('recordLabel').textContent='CAMERA READY';
+  $('camStatus').textContent='Camera connected. Frame your upper body and both arms.';
+  $('startSwing').disabled=false;
+  $('cameraStop').disabled=false;
+  poseLoop=requestAnimationFrame(posePreview);
+ }catch(e){
+  console.error(e);
+  $('camStatus').textContent='Camera error: '+e.message+'. Use HTTPS and allow camera access.';
+  $('cameraStart').disabled=false;
+ }finally{
+  $('loading').style.display='none';
+ }
 }
 
-video.srcObject=null;
-ctx.clearRect(0,0,canvas.width,canvas.height);
-$('placeholder').style.display='flex';
-$('dot').classList.remove('on');
-$('status').textContent='CAMERA OFFLINE';
-$('tracking').textContent='NOT TRACKING';
-$('start').disabled=false;
-$('start').textContent='START CAMERA';
-$('stop').disabled=true;
-prev=null;
+function posePreview(){
+ if(!stream)return;
+ const v=$('webcam');
+ if(v.readyState>=2){
+  try{
+   const result=poseModel.detectForVideo(v,performance.now());
+   drawPose(result.landmarks?.[0]);
+  }catch(e){}
+ }
+ poseLoop=requestAnimationFrame(posePreview);
 }
 
-function draw(p){
-ctx.clearRect(0,0,canvas.width,canvas.height);
-if(!p)return;
+function drawPose(p){
+ const c=$('poseCanvas');
+ const v=$('webcam');
+ if(c.width!==v.videoWidth||c.height!==v.videoHeight){
+  c.width=v.videoWidth||640;c.height=v.videoHeight||360;
+ }
+ const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);
+ if(!p)return;
 
-const w=canvas.width;
-const h=canvas.height;
-
-ctx.lineWidth=3*devicePixelRatio;
-ctx.lineCap='round';
-ctx.strokeStyle='#b6ff72';
-
-[
-[11,13],[13,15],[12,14],[14,16],
-[11,12],[11,23],[12,24],[23,24]
-].forEach(([a,b])=>{
-let x=p[a],y=p[b];
-if(x.visibility<.4||y.visibility<.4)return;
-ctx.beginPath();
-ctx.moveTo(x.x*w,x.y*h);
-ctx.lineTo(y.x*w,y.y*h);
-ctx.stroke();
-});
-
-[11,12,13,14,15,16].forEach(i=>{
-let q=p[i];
-if(q.visibility<.4)return;
-ctx.beginPath();
-ctx.arc(q.x*w,q.y*h,5*devicePixelRatio,0,Math.PI*2);
-ctx.fillStyle='#b6ff72';
-ctx.fill();
-});
+ const lines=[[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24]];
+ x.lineWidth=4;x.strokeStyle='#b9ff78';x.lineCap='round';
+ lines.forEach(([a,b])=>{
+  if(p[a].visibility<.4||p[b].visibility<.4)return;
+  x.beginPath();x.moveTo(p[a].x*c.width,p[a].y*c.height);
+  x.lineTo(p[b].x*c.width,p[b].y*c.height);x.stroke();
+ });
+ [11,12,13,14,15,16].forEach(i=>{
+  if(p[i].visibility<.4)return;
+  x.beginPath();x.arc(p[i].x*c.width,p[i].y*c.height,6,0,Math.PI*2);
+  x.fillStyle='#b9ff78';x.fill();
+ });
 }
 
-function loop(){
-if(!running)return;
+function startRecording(){
+ if(!stream||recording||ballMoving||roundFinished)return;
+ if(!window.MediaRecorder){
+  $('camStatus').textContent='Video recording is not supported in this browser.';
+  return;
+ }
 
-if(video.readyState>=2&&video.currentTime!==lastVideoTime){
-lastVideoTime=video.currentTime;
-const res=pose.detectForVideo(video,performance.now());
+ recordedChunks=[];
+ poseSamples=[];
+ recordStart=performance.now();
+ recording=true;
 
-if(res.landmarks?.length){
-const p=res.landmarks[0];
-draw(p);
-analyse(p);
-}else{
-$('poseState').textContent='No person found';
-$('armsState').textContent='Move into frame';
-$('phase').textContent='Searching';
-prev=null;
-ctx.clearRect(0,0,canvas.width,canvas.height);
-}
-}
-raf=requestAnimationFrame(loop);
-}
+ try{
+  const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+   ?'video/webm;codecs=vp9':'video/webm';
+  recorder=new MediaRecorder(stream,{mimeType:mime});
+  recorder.ondataavailable=e=>{
+   if(e.data&&e.data.size)recordedChunks.push(e.data);
+  };
+  recorder.start(200);
+ }catch(e){
+  recording=false;
+  $('camStatus').textContent='Could not record video: '+e.message;
+  return;
+ }
 
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-
-function analyse(p){
-const required=[11,12,13,14,15,16];
-const visible=required.filter(i=>p[i].visibility>.5).length;
-
-$('poseState').textContent='Person detected';
-$('armsState').textContent=visible+'/6 landmarks';
-
-if(visible<5){
-prev=null;
-$('phase').textContent='Show both arms';
-return;
-}
-
-const now=performance.now();
-const left=p[15],right=p[16];
-const shoulderWidth=Math.max(.05,dist(p[11],p[12]));
-let speed=0;
-
-if(prev){
-const dt=(now-prev.t)/1000;
-if(dt>.015&&dt<.25){
-const ls=dist(left,prev.l)/dt;
-const rs=dist(right,prev.r)/dt;
-speed=Math.max(ls,rs)/shoulderWidth*.42*
-Number($('sensitivity').value);
-}
+ $('startSwing').disabled=true;
+ $('endSwing').disabled=false;
+ $('camDot').classList.add('live');
+ $('recordLabel').textContent='● RECORDING';
+ $('camStatus').textContent='Recording swing. Perform your movement, then press END SWING.';
+ $('hint').textContent='SWING NOW — press END SWING when you finish.';
+ $('shotLabel').textContent='RECORDING YOUR SWING';
+ $('camStatus').style.color='#ff8880';
 }
 
-velocities.push(speed);
-if(velocities.length>Number($('smoothing').value))
-velocities.shift();
+function stopRecording(){
+ if(!recording||!recorder)return;
+ recording=false;
+ $('endSwing').disabled=true;
+ $('recordLabel').textContent='ANALYSING';
+ $('camStatus').textContent='Stopping recording and analysing your swing...';
+ $('shotLabel').textContent='ANALYSING FOOTAGE';
 
-const smoothed=velocities.reduce((a,b)=>a+b,0)/
-Math.max(1,velocities.length);
-
-$('armSpeed').textContent=smoothed.toFixed(1);
-
-const shoulderAngle=Math.atan2(
-p[12].y-p[11].y,
-p[12].x-p[11].x
-)*180/Math.PI;
-
-$('turn').innerHTML=Math.abs(shoulderAngle).toFixed(0)+' <small>° proxy</small>';
-
-if(smoothed>1.15&&now-lastTrigger>2600){
-if(!swingStart){
-swingStart=now;
-peak=smoothed;
-$('phase').textContent='Fast movement';
-}else{
-peak=Math.max(peak,smoothed);
-}
-phaseTimer=now;
-}else if(swingStart){
-peak=Math.max(peak,smoothed);
-if(now-swingStart>450&&now-phaseTimer>280){
-const tempo=(now-swingStart)/1000;
-record(peak,tempo);
-lastTrigger=now;
-swingStart=0;
-peak=0;
-$('phase').textContent='Ready';
-}
-}else{
-$('phase').textContent=smoothed>.45?'Arm movement':'Ready';
+ recorder.onstop=()=>{
+  const blob=new Blob(recordedChunks,{type:recorder.mimeType||'video/webm'});
+  if(clipURL)URL.revokeObjectURL(clipURL);
+  clipURL=URL.createObjectURL(blob);
+  analyseSwing();
+ };
+ recorder.stop();
+ $('camDot').classList.remove('live');
+ $('camStatus').style.color='';
 }
 
-prev={
-l:{x:left.x,y:left.y},
-r:{x:right.x,y:right.y},
-t:now
-};
+function disconnectCamera(){
+ if(recording){
+  recording=false;
+  if(recorder&&recorder.state!=='inactive')recorder.stop();
+ }
+ cancelAnimationFrame(poseLoop);
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+ $('webcam').srcObject=null;
+ $('camPlaceholder').style.display='flex';
+ $('camDot').classList.remove('live');
+ $('recordLabel').textContent='STANDBY';
+ $('cameraStart').disabled=false;
+ $('startSwing').disabled=true;
+ $('endSwing').disabled=true;
+ $('camStatus').textContent='Camera disconnected.';
+ const c=$('poseCanvas');
+ c.getContext('2d').clearRect(0,0,c.width,c.height);
 }
 
-function record(proxy,tempo){
-const club=clubData[$('club').value];
-const factor=Number($('factor').value);
+/* Collect pose samples only during recording. */
 
-// This is a movement-based estimate, NOT measured clubhead speed.
-const estimatedClubMph=Math.max(35,Math.min(125,proxy*20));
-const estimatedCarry=Math.round(
-club.base*Math.pow(estimatedClubMph/club.ref,2)*factor
-);
-
-totalSwings++;
-
-const item={
-n:totalSwings,
-club:$('club').selectedOptions[0].text,
-carry:estimatedCarry,
-mph:estimatedClubMph,
-tempo,
-at:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
-};
-
-swings.unshift(item);
-swings=swings.slice(0,8);
-best=Math.max(best,estimatedCarry);
-
-$('distance').textContent=estimatedCarry;
-$('clubSpeed').innerHTML=estimatedClubMph.toFixed(0)+' <small>mph*</small>';
-$('swings').textContent=totalSwings;
-$('best').innerHTML=best+' <small>m*</small>';
-$('tempo').innerHTML=tempo.toFixed(2)+' <small>sec</small>';
-$('distanceNote').textContent='Club-based estimate for '+item.club+'. Not measured ball flight.';
-$('lastSwing').textContent=estimatedCarry+' m estimate';
-
-renderHistory();
+function collectSample(){
+ if(!recording||!stream)return;
+ const v=$('webcam');
+ if(v.readyState>=2){
+  const result=poseModel.detectForVideo(v,performance.now());
+  const p=result.landmarks?.[0];
+  if(p){
+   drawPose(p);
+   const ids=[11,12,13,14,15,16];
+   const visible=ids.filter(i=>p[i].visibility>.5).length;
+   if(visible>=5){
+    const shoulderWidth=Math.max(.05,Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y));
+    const wristX=(p[15].x+p[16].x)/2;
+    const wristY=(p[15].y+p[16].y)/2;
+    poseSamples.push({
+     t:performance.now()-recordStart,
+     x:wristX/shoulderWidth,
+     y:wristY/shoulderWidth,
+     lx:p[15].x/shoulderWidth,
+     ly:p[15].y/shoulderWidth,
+     rx:p[16].x/shoulderWidth,
+     ry:p[16].y/shoulderWidth
+    });
+   }
+  }
+ }
 }
 
-function renderHistory(){
-$('history').replaceChildren();
+function analyseSwing(){
+ $('loading').style.display='flex';
+ $('loadingText').textContent='ANALYSING YOUR RECORDED SWING...';
 
-if(!swings.length){
-$('history').innerHTML='<div class="empty">Your detected swings will appear here.</div>';
-return;
+ setTimeout(()=>{
+  const result=calculateSwing(poseSamples);
+  $('loading').style.display='none';
+
+  if(!result.valid){
+   $('camStatus').textContent='Not enough clear arm movement detected. Try again with your whole upper body visible.';
+   $('recordLabel').textContent='TRY AGAIN';
+   $('startSwing').disabled=false;
+   $('hint').textContent='No clear swing detected. Press START SWING to retry.';
+   return;
+  }
+
+  lastAnalysis=result;
+  $('peakSpeed').textContent=result.peak.toFixed(1)+' u/s';
+  $('tempo').textContent=result.tempo.toFixed(2)+' s';
+  $('powerResult').textContent=Math.round(result.power*100)+'%';
+  $('camStatus').textContent='Swing analysed. Your shot is ready.';
+  $('recordLabel').textContent='ANALYSIS DONE';
+
+  $('clipPreview').src=clipURL;
+  $('clipPreview').style.display='block';
+  $('messageTitle').textContent='SWING ANALYSED';
+  $('messageText').textContent=
+   'Peak movement: '+result.peak.toFixed(1)+' · Swing tempo: '+
+   result.tempo.toFixed(2)+' seconds · Shot power: '+
+   Math.round(result.power*100)+'%.';
+  $('continueBtn').textContent='TAKE SHOT';
+  $('message').style.display='block';
+  $('continueBtn').onclick=()=>{
+   $('message').style.display='none';
+   $('clipPreview').pause();
+   $('clipPreview').style.display='none';
+   executeShot(result);
+  };
+ },250);
 }
 
-swings.forEach(s=>{
-const row=document.createElement('div');
-row.className='historyrow';
+function calculateSwing(samples){
+ if(samples.length<8)return {valid:false};
 
-const name=document.createElement('strong');
-name.textContent='#'+s.n+' · '+s.club;
+ let peak=0,totalPath=0;
+ let fastestIndex=0;
+ let firstMove=-1;
+ let previous=samples[0];
 
-const time=document.createElement('span');
-time.textContent=s.at+' · '+s.tempo.toFixed(2)+'s';
+ const speeds=[];
+ for(let i=1;i<samples.length;i++){
+  const a=samples[i-1],b=samples[i];
+  const dt=(b.t-a.t)/1000;
+  if(dt<=0||dt>.2)continue;
 
-const result=document.createElement('b');
-result.textContent=s.carry+' m*';
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const speed=Math.hypot(dx,dy)/dt;
+  speeds.push({speed,index:i});
+  totalPath+=Math.hypot(dx,dy);
 
-row.append(name,time,result);
-$('history').append(row);
-});
+  if(speed>peak){
+   peak=speed;
+   fastestIndex=i;
+  }
+  if(firstMove<0&&speed>1.1)firstMove=i;
+  previous=b;
+ }
+
+ if(!speeds.length||peak<.65)return {valid:false};
+
+ // Use the time from first clear movement to peak movement as a tempo proxy.
+ const startIndex=Math.max(0,firstMove);
+ const tempo=Math.max(.15,(samples[fastestIndex].t-samples[startIndex].t)/1000);
+
+ // Map the measured movement into a game power value.
+ // This is an estimated mapping, not a real club speed measurement.
+ const power=clamp((peak-1.0)/10.5,.10,1);
+
+ // Side movement affects the shot's horizontal direction.
+ const first=samples[0],last=samples[samples.length-1];
+ const sideMovement=(last.x-first.x);
+ const curve=clamp(sideMovement*.12,-.32,.32);
+
+ return {
+  valid:true,
+  peak,
+  tempo,
+  power,
+  curve,
+  path:totalPath,
+  duration:(samples[samples.length-1].t-samples[0].t)/1000
+ };
 }
 
-$('reset').onclick=()=>{
-swings=[];
-totalSwings=0;
-best=0;
-swingStart=0;
-peak=0;
-prev=null;
-velocities=[];
+function executeShot(result){
+ if(ballMoving||roundFinished)return;
+ shotNumber++;
+ strokes++;
+ $('strokes').textContent=strokes;
 
-['distance','clubSpeed','tempo','turn'].forEach(id=>{
-$(id).textContent='—';
-});
+ const surface=getSurface(ballPos.x,ballPos.z);
+ const terrain=surface==='sand'?.58:surface==='rough'?.78:surface==='green'?.93:1;
+ const putting=mode==='putt'||mode==='putt2';
 
-$('armSpeed').textContent='0.0';
-$('swings').textContent='0';
-$('best').innerHTML='— <small>m</small>';
-$('distanceNote').textContent='Complete a detected swing to see a rough club-based estimate.';
-$('lastSwing').textContent='—';
-$('phase').textContent='Waiting';
+ let speed=result.power*(putting?7.5:21)*terrain;
+ let direction=new THREE.Vector3(
+  result.curve,
+  0,
+  -1
+ ).normalize();
 
-renderHistory();
+ // Add a little lift for longer shots, with putting kept low.
+ velocity.set(
+  direction.x*speed,
+  putting?.35:Math.max(1.1,result.power*5.2),
+  direction.z*speed
+ );
+
+ ballMoving=true;
+ $('startSwing').disabled=true;
+ $('camStatus').textContent='Shot launched. Watch the ball travel.';
+ $('hint').textContent='BALL IN FLIGHT — tracking your shot...';
+ $('shotLabel').textContent='SHOT '+shotNumber+' IN MOTION';
+ $('shotDistance').textContent='...';
+}
+
+/* Simple rolling / bouncing physics. */
+
+function getSurface(x,z){
+ if(Math.abs(x)>8)return 'rough';
+ if(Math.abs(z-pin.z)<8&&Math.abs(x-pin.x)<8)return 'green';
+
+ for(const o of obstacleGroup.children){
+  if(o.geometry?.type==='ShapeGeometry'){
+   const dx=x-o.position.x,dz=z-o.position.z;
+   if(Math.abs(dx)<3.4&&Math.abs(dz)<3.1)return 'sand';
+  }
+  if(o.geometry?.type==='CircleGeometry'&&o.material?.color?.getHex()===0x3c94a6){
+   const dx=(x-o.position.x)/(o.scale.x||1);
+   const dz=(z-o.position.z)/(o.scale.y||1);
+   if(dx*dx+dz*dz<1)return 'water';
+  }
+ }
+ return 'fairway';
+}
+
+function updateBall(dt){
+ if(!ballMoving)return;
+
+ for(let i=0;i<3;i++){
+  const step=dt/3;
+  velocity.y-=9.8*step;
+  ballPos.addScaledVector(velocity,step);
+
+  const surface=getSurface(ballPos.x,ballPos.z);
+
+  if(ballPos.y<.23){
+   ballPos.y=.23;
+   if(Math.abs(velocity.y)>1.2)velocity.y=-velocity.y*.32;
+   else velocity.y=0;
+
+   const friction=surface==='sand'?.90:
+    surface==='rough'?.982:
+    surface==='green'?.994:.989;
+
+   velocity.x*=Math.pow(friction,step*60);
+   velocity.z*=Math.pow(friction,step*60);
+  }
+
+  if(surface==='water'){
+   ballPos.copy(tee);
+   velocity.set(0,0,0);
+   strokes++;
+   $('strokes').textContent=strokes;
+   $('hint').textContent='Water hazard! One penalty stroke. Ball returned to the tee.';
+   break;
+  }
+
+  if(Math.abs(ballPos.x)>32||ballPos.z>34||ballPos.z<-45){
+   ballPos.copy(tee);
+   velocity.set(0,0,0);
+   strokes++;
+   $('strokes').textContent=strokes;
+   $('hint').textContent='Out of bounds! Penalty stroke. Ball returned to the tee.';
+   break;
+  }
+
+  const cup=Math.hypot(ballPos.x-pin.x,ballPos.z-pin.z);
+  const horizontal=Math.hypot(velocity.x,velocity.z);
+
+  if(cup<.43&&ballPos.y<.42&&horizontal<3.4){
+   ballPos.set(pin.x,.18,pin.z);
+   ballMoving=false;
+   ball.position.copy(ballPos);
+   finishHole();
+   return;
+  }
+ }
+
+ ball.position.copy(ballPos);
+ ball.rotation.x+=velocity.z*dt*1.6;
+ ball.rotation.z-=velocity.x*dt*1.6;
+ ballShadow.position.set(ballPos.x,.02,ballPos.z);
+ ballShadow.material.opacity=clamp(1-(ballPos.y-.23)*.22,.1,.28);
+ updateDistance();
+
+ if(ballPos.y<=.231&&velocity.length()<.13){
+  velocity.set(0,0,0);
+  ballPos.y=.23;
+  ball.position.copy(ballPos);
+  ballMoving=false;
+  afterShot();
+ }
+}
+
+function afterShot(){
+ $('hint').textContent='Ball stopped. Record your next swing when ready.';
+ $('shotLabel').textContent='READY FOR NEXT SWING';
+ $('startSwing').disabled=!stream;
+ $('camStatus').textContent='Shot finished. Press START SWING for your next shot.';
+ $('powerResult').textContent='—';
+}
+
+function finishHole(){
+ roundFinished=true;
+ ballMoving=false;
+ players[currentPlayer].score+=strokes;
+ holeDone[currentPlayer]=true;
+ updatePlayers();
+
+ $('messageTitle').textContent='HOLED OUT!';
+ $('messageText').textContent=
+  players[currentPlayer].name+' finished in '+strokes+' strokes.';
+
+ if(players.length===2&&!holeDone.every(Boolean)){
+  $('continueBtn').textContent='NEXT PLAYER';
+ }else{
+  $('continueBtn').textContent=hole>=totalHoles?'FINISH ROUND':'NEXT HOLE';
+ }
+
+ $('message').style.display='block';
+ $('clipPreview').style.display='none';
+ $('startSwing').disabled=true;
+}
+
+function continueGame(){
+ $('message').style.display='none';
+ $('clipPreview').pause();
+
+ if(players.length===2&&!holeDone.every(Boolean)){
+  currentPlayer=holeDone[0]?1:0;
+  strokes=0;
+  ballPos.copy(tee);
+  ball.position.copy(ballPos);
+  velocity.set(0,0,0);
+  ballMoving=false;
+  roundFinished=false;
+  $('strokes').textContent='0';
+  $('hint').textContent=players[currentPlayer].name+' — record your swing.';
+  $('startSwing').disabled=!stream;
+  $('camStatus').textContent='Ready for '+players[currentPlayer].name+'.';
+  updateTurn();
+  return;
+ }
+
+ if(hole>=totalHoles){
+  const result=players.length===2
+   ?(players[0].score===players[1].score?'It is a tie!':
+    players[0].score<players[1].score?players[0].name+' wins!':players[1].name+' wins!')
+   :'Round complete! Total score: '+players[0].score+' strokes.';
+
+  $('messageTitle').textContent='ROUND COMPLETE';
+  $('messageText').textContent=result;
+  $('continueBtn').textContent='PLAY AGAIN';
+  $('continueBtn').onclick=()=>{
+   $('continueBtn').onclick=continueGame;
+   startGame(mode);
+  };
+  $('message').style.display='block';
+  return;
+ }
+
+ hole++;
+ startHole();
+}
+
+function showMenu(){
+ disconnectCamera();
+ $('menu').style.display='flex';
+ $('hud').style.display='none';
+ $('cameraPanel').style.display='none';
+ $('bottom').style.display='none';
+ $('tools').style.display='none';
+ $('message').style.display='none';
+ $('modeLabel').textContent='3D GOLF SIMULATOR';
+ players=[];
+}
+
+function updateCamera(dt){
+ const target=ballPos.clone();
+ target.y=0;
+ let desired;
+
+ if(viewMode===0)desired=new THREE.Vector3(ballPos.x,20,ballPos.z+29);
+ else if(viewMode===1)desired=new THREE.Vector3(ballPos.x+17,13,ballPos.z+18);
+ else desired=new THREE.Vector3(ballPos.x,8,ballPos.z+12);
+
+ camera.position.lerp(desired,1-Math.pow(.001,dt));
+ camera.lookAt(target.x,target.y,target.z-5);
+}
+
+function resize(){
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ updateBall(dt);
+ if(players.length)updateCamera(dt);
+ renderer.render(scene,camera);
+}
+
+init3D();
+
+// A separate pose loop runs while the camera is connected.
+// It only stores pose samples while the user is recording.
+const originalPosePreview=posePreview;
+posePreview=function(){
+ if(!stream)return;
+ const v=$('webcam');
+ if(v.readyState>=2){
+  try{
+   if(recording)collectSample();
+   else{
+    const result=poseModel.detectForVideo(v,performance.now());
+    drawPose(result.landmarks?.[0]);
+   }
+  }catch(e){}
+ }
+ poseLoop=requestAnimationFrame(posePreview);
 };
 </script>
 </body>
